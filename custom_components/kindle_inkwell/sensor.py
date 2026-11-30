@@ -13,7 +13,7 @@ from homeassistant.const import (
     EntityCategory,
 )
 
-from .entity import KindleEntity
+from .entity import KindleReading
 
 # Voltage and current arrive in micro-units, and charge arrives in µAh.
 _DIAGNOSTICS = {
@@ -51,7 +51,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(entities)
 
 
-class KindleBattery(KindleEntity, SensorEntity):
+class KindleBattery(KindleReading, SensorEntity):
     """Actual capacity from the Kindle battery driver."""
 
     _attr_device_class = SensorDeviceClass.BATTERY
@@ -89,7 +89,7 @@ class KindleBattery(KindleEntity, SensorEntity):
             return {"charging": state.charging, "status": state.battery_status}
 
 
-class KindleNetwork(KindleEntity, SensorEntity):
+class KindleNetwork(KindleReading, SensorEntity):
     """Associated network and firmware metadata."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -119,7 +119,7 @@ class KindleNetwork(KindleEntity, SensorEntity):
             }
 
 
-class KindleSignal(KindleEntity, SensorEntity):
+class KindleSignal(KindleReading, SensorEntity):
     """Wi-Fi signal strength."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -134,7 +134,7 @@ class KindleSignal(KindleEntity, SensorEntity):
             return state.rssi
 
 
-class KindleContact(KindleEntity, SensorEntity):
+class KindleContact(KindleReading, SensorEntity):
     """The most recent confirmed contact through one transport."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -156,7 +156,7 @@ class KindleContact(KindleEntity, SensorEntity):
         return getattr(self.coordinator, self.key)
 
 
-class KindleDiagnostic(KindleEntity, SensorEntity):
+class KindleDiagnostic(KindleReading, SensorEntity):
     """A driver reading or a timestamp from the device's sleep scheduler."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC

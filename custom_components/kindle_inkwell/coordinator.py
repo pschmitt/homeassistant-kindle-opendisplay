@@ -9,7 +9,6 @@ from pathlib import Path
 from homeassistant.components.bluetooth import (
     BluetoothScanningMode,
     async_register_callback,
-    async_track_unavailable,
 )
 from homeassistant.const import CONF_HOST
 from homeassistant.core import callback
@@ -103,6 +102,7 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
         self.ble = CONF_BLUETOOTH_KEY_FILE in entry.data
         self.client = None
         self._wifi_connection_conflict = None
+        # Keep the last advertisement while the radio is asleep.
         self.battery_announcement = None
         self.power_announcement = None
         self.last_battery_broadcast = None
@@ -137,14 +137,6 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
                     BluetoothScanningMode.PASSIVE,
                 )
             )
-            entry.async_on_unload(
-                async_track_unavailable(
-                    self.hass,
-                    self._async_battery_unavailable,
-                    self.address,
-                    connectable=False,
-                )
-            )
 
     @callback
     def _async_battery_advertisement(self, info, _change):
@@ -169,13 +161,6 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
                 self.last_battery_broadcast = now
                 changed = True
         if changed:
-            self.async_update_listeners()
-
-    @callback
-    def _async_battery_unavailable(self, _info):
-        if self.battery_announcement is not None or self.power_announcement is not None:
-            self.battery_announcement = None
-            self.power_announcement = None
             self.async_update_listeners()
 
     @callback

@@ -7,7 +7,7 @@ from homeassistant.components.event import EventEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import callback
 
-from .entity import KindleEntity
+from .entity import KindleReading
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -16,7 +16,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         async_add_entities((KindleWake(entry.runtime_data, "wake"),))
 
 
-class KindleWake(KindleEntity, EventEntity):
+class KindleWake(KindleReading, EventEntity):
     """Emit a wake after the scheduler reports a new completed suspend."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC

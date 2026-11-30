@@ -5,7 +5,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
 
-from .entity import KindleEntity
+from .entity import KindleReading
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -18,7 +18,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     )
 
 
-class KindleCharging(KindleEntity, BinarySensorEntity):
+class KindleCharging(KindleReading, BinarySensorEntity):
     """The battery is charging."""
 
     _attr_device_class = BinarySensorDeviceClass.BATTERY_CHARGING
@@ -42,7 +42,7 @@ class KindleCharging(KindleEntity, BinarySensorEntity):
             return state.charging
 
 
-class KindlePluggedIn(KindleEntity, BinarySensorEntity):
+class KindlePluggedIn(KindleReading, BinarySensorEntity):
     """External power is connected."""
 
     _attr_device_class = BinarySensorDeviceClass.PLUG

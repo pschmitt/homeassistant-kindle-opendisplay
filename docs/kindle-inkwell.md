@@ -9,6 +9,10 @@ integration handles image uploads and chip temperature on the same radio.
 
 BLE telemetry polls every five minutes on battery and every minute on external
 power. The battery percentage can also update from passive BLE broadcasts.
+Read-only battery, power and diagnostic entities retain their last reading
+between wakes. Check **Last telemetry poll** and **Last battery broadcast**
+for the age of that reading. A Home Assistant restart clears these cached
+values until the Kindle checks in again.
 
 ## Install
 
