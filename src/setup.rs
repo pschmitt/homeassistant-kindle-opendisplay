@@ -10,6 +10,7 @@ use tempfile::NamedTempFile;
 
 pub const DIRECTORY: &str = "/opt/opendisplay";
 const HOOK: &str = include_str!("../opendisplay/boot-hook.sh");
+const UNSUPERVISED_HOOK: &str = include_str!("../opendisplay/unsupervised-boot-hook.sh");
 const PREVIOUS_HOOK: &str = include_str!("../opendisplay/previous-boot-hook.sh");
 const LEGACY_HOOK: &str = include_str!("../opendisplay/legacy-boot-hook.sh");
 const MARKER: &str = "\ncrashes=0\n";
@@ -24,7 +25,7 @@ fn patch_init(init: &str) -> Result<String> {
             "after home has passed Inkwell's boot re-arm checkpoint",
         )
         .replace("[ -d /sys/class/power_supply/bd71827_bat ] && ", "");
-    let clean = [PREVIOUS_HOOK, LEGACY_HOOK, &older]
+    let clean = [UNSUPERVISED_HOOK, PREVIOUS_HOOK, LEGACY_HOOK, &older]
         .into_iter()
         .fold(init.to_owned(), |text, hook| text.replace(hook, ""));
     ensure!(
@@ -208,7 +209,7 @@ mod tests {
         let fresh = "#!/bin/sh\ncrashes=0\n";
         let patched = patch_init(fresh)?;
         assert_eq!(patch_init(&patched)?, patched);
-        for old in [PREVIOUS_HOOK, LEGACY_HOOK] {
+        for old in [UNSUPERVISED_HOOK, PREVIOUS_HOOK, LEGACY_HOOK] {
             assert_eq!(
                 patch_init(&format!("#!/bin/sh\n{old}crashes=0\n"))?,
                 patched

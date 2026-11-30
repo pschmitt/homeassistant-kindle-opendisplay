@@ -23,8 +23,8 @@ instructions. Device keys, addresses, and user configuration belong on the
 Kindle.
 
 OpenDisplay starts before Inkwell Home. Its launcher retains the panel and
-restarts an exited receiver. Stopping the launcher hands the panel back
-to Inkwell Home. See the [device settings](opendisplay-ble.md#device-settings)
+restarts an exited receiver. The boot hook restarts the launcher if it exits.
+Set `opendisplay = false` and reload the launcher to return to Inkwell Home. See the [device settings](opendisplay-ble.md#device-settings)
 for autostart, power policy, and timed sleep.
 
 For an existing installation, build just the receiver with

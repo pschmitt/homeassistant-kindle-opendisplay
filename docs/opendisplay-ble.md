@@ -56,8 +56,7 @@ to `300`. The **Prevent sleep** HA switch and the default external-power
 policy defer suspend. An active BLE connection also defers it.
 
 The bundled Inkwell image skips its idle sleep when OpenDisplay is set
-to start at boot, including when boot falls back to Inkwell Home after
-the launcher exits. Inkwell's physical power button can still invoke
+to start at boot, including when boot falls back to Inkwell Home. Inkwell's physical power button can still invoke
 manual sleep when its UI is running.
 
 The last e-ink frame stays visible during suspend. The receiver closes BLE
@@ -73,7 +72,10 @@ when the receiver exits and retries after two seconds. Repeated short
 runs increase the delay up to 30 seconds. Each new receiver initializes
 Bluetooth again. If the old receiver died before restoring the controller,
 the replacement resets the radio under the same controller lock before
-initializing it. Stop the launcher to return to Inkwell Home.
+initializing it. The boot hook also restarts an exited launcher while
+OpenDisplay autostart is enabled, so a launcher exit does not hand the
+panel back to Home. Set `opendisplay = false` and reload the launcher
+to return to Inkwell Home.
 
 ## Hardware notes
 
