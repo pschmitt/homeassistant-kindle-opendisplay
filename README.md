@@ -1,5 +1,9 @@
 <p align="center"><img src="custom_components/kindle_inkwell/brand/icon.png" width="120" alt="Kindle e-reader"></p>
 
+<p align="center">
+  <a href="https://build.brkn.lol/badge/homeassistant-kindle-opendisplay"><img src="https://build.brkn.lol/badge/homeassistant-kindle-opendisplay.svg" alt="circus"></a>
+</p>
+
 <h1 align="center">Kindle OpenDisplay for Home Assistant</h1>
 
 <p align="center">Use an Inkwell Kindle Paperwhite 4 as a Bluetooth e-ink display for Home Assistant.</p>
