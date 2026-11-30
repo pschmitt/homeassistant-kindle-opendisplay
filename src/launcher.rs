@@ -2,6 +2,7 @@
 
 use crate::{frontlight, settings::Settings, setup, update};
 use anyhow::{Context, Result, bail, ensure};
+use kindle_opendisplay::paperwhite;
 use std::{
     ffi::OsString, fs, io, os::unix::process::ExitStatusExt as _, path::Path, time::Duration,
 };
@@ -94,6 +95,7 @@ pub async fn launch(args: impl IntoIterator<Item = OsString>) -> Result<i32> {
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut reload = signal(SignalKind::hangup())?;
     let mut display = Display::acquire()?;
+    paperwhite::reset_panel_refresh_count().context("reset OpenDisplay panel refresh count")?;
     setup::provision(directory)?;
     if !manual && let Err(error) = frontlight::restore() {
         eprintln!("Restore frontlight brightness: {error:#}");
@@ -108,6 +110,8 @@ pub async fn launch(args: impl IntoIterator<Item = OsString>) -> Result<i32> {
         if enabled && !exclusive {
             display.pause_home().await?;
         } else if !enabled {
+            paperwhite::reset_panel_refresh_count()
+                .context("clear OpenDisplay panel refresh count")?;
             if exclusive {
                 return Ok(0);
             }

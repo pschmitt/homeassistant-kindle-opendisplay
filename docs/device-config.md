@@ -38,11 +38,11 @@ minimum_battery_percent = 30
 | `controls` | `true` | Boolean. Serve authenticated controls and active telemetry over BLE. Command execution also requires this. |
 | `frontlight_double_tap` | `true` | Boolean. While OpenDisplay owns the panel and the Kindle is awake, double-tap the touchscreen to set the frontlight to 50% for 20 seconds. It then restores the previous level. A manual brightness change cancels the boost. |
 | `battery_advertising` | `true` | Boolean. Broadcast battery percentage and charging state in BTHome advertisements. The broadcast is visible to nearby scanners. |
-| `cpu_latency_us` | `0` | Integer, `0` or `50` microseconds. Limits CPU idle latency while the radio runs. Change it only when testing the latency and power tradeoff. |
+| `cpu_latency_us` | `0` | Integer, `0`, `50`, or `700` microseconds. Limits CPU idle latency while the radio runs. The experimental `700` setting permits the Paperwhite 4 low-power idle state. Check BLE reliability when trying it. |
 | `stay_awake_on_external_power` | `true` | Boolean. Defer timed sleep on USB or a charger. Also inhibits automatic idle sleep in the patched Inkwell Home. |
 | `sleep_after_seconds` | `0` | Integer, `0` or 30–86,400. Zero disables OpenDisplay timed suspend. Other values set the quiet period after launch or the last completed frame. |
 | `sleep_for_seconds` | `300` | Integer, 15–86,400. Sets the RTC wake interval when OpenDisplay timed sleep is enabled. |
-| `full_refresh_every` | `10` | Integer, 0–1,000. Frames normally use a REAGL partial update, which redraws only changed pixels without the black-and-white flash. The first frame after launch and every Nth frame after it use a flashing GC16 full refresh to clear ghosting. `1` flashes every frame, as before; `0` flashes only the first. |
+| `full_refresh_every` | `10` | Integer, 0–1,000. Frames normally use a REAGL partial update, which redraws only changed pixels without the black-and-white flash. The first frame after OpenDisplay takes ownership of the panel and every Nth frame after it use a flashing GC16 full refresh to clear ghosting. The count survives timed suspend and receiver restarts while OpenDisplay owns the panel. `1` flashes every frame. `0` flashes only the first. |
 | `commands.enabled` | `false` | Boolean. Allow authenticated, encrypted command execution with `commands.user`. |
 | `commands.user` | `"nobody"` | Nonempty local username. When execution is enabled, both the account and its primary group must be non-root. |
 | `updates.require_external_power` | `true` | Boolean. Set to `false` to allow receiver updates on battery. |

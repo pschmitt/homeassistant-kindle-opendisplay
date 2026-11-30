@@ -6,6 +6,10 @@ controls the frontlight, Wi-Fi, and Wi-Fi SSH on port 2022. It reports the
 Kindle firmware, kernel and Alpine versions. The built-in OpenDisplay
 integration handles image uploads and chip temperature on the same radio.
 
+
+BLE telemetry polls every five minutes on battery and every minute on external
+power. The battery percentage can also update from passive BLE broadcasts.
+
 ## Install
 
 [![Open this integration in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=pschmitt&repository=homeassistant-kindle-opendisplay&category=integration)

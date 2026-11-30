@@ -2,6 +2,7 @@ mod actions;
 mod advertising;
 mod control;
 mod frontlight;
+mod hci_diagnostics;
 mod launcher;
 mod settings;
 mod setup;
@@ -18,10 +19,10 @@ use embedded_io_adapters::tokio_1::FromTokio;
 use kindle_opendisplay::{Connection as Display, Event, paperwhite, render_status};
 use serde::Deserialize;
 use settings::Settings;
-use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
+use std::{cell::Cell, fs};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::signal::unix::{SignalKind, signal};
 use tokio_serial::{FlowControl, SerialStream};
@@ -295,8 +296,10 @@ async fn serve(
     config: ReceiverConfig<'_>,
 ) -> Result<()> {
     let (reader, writer) = tokio::io::split(stream);
-    let transport =
-        SerialTransport::<NoopRawMutex, _, _>::new(FromTokio::new(reader), FromTokio::new(writer));
+    let transport = SerialTransport::<NoopRawMutex, _, _>::new(
+        FromTokio::new(hci_diagnostics::HciDiagnostics::new(reader)),
+        FromTokio::new(writer),
+    );
     let controller: ExternalController<_, 10> = ExternalController::new(transport);
     let mut resources: HostResources<DefaultPacketPool, 1, 2> = HostResources::new();
     let stack = trouble_host::new(controller, &mut resources)
@@ -313,8 +316,8 @@ async fn serve(
     );
     let mut actions = Actions::new(&config.settings.commands, config.on_device);
     let mut term = signal(SignalKind::terminate())?;
+    let announced = Cell::new(false);
     let gatt = async {
-        let mut announced = false;
         loop {
             let (data, scan) = advertising::packets(
                 config.name,
@@ -331,9 +334,8 @@ async fn serve(
                 )
                 .await
                 .map_err(|e| anyhow::anyhow!("start BLE advertising: {e:?}"))?;
-            if !announced {
+            if !announced.replace(true) {
                 eprintln!("Kindle BLE advertising started");
-                announced = true;
             }
             if let Ok(connection) =
                 tokio::time::timeout(Duration::from_secs(30), advertisement.accept()).await
@@ -368,7 +370,10 @@ async fn serve(
         Ok(())
     };
     tokio::select! {
-        result = runner.run() => result.map_err(|e| anyhow::anyhow!("Bluetooth HCI: {e:?}")),
+        result = runner.run() => result.map_err(|error| {
+            let phase = if announced.get() { "running" } else { "startup" };
+            anyhow::anyhow!("Bluetooth HCI phase={phase}: {error:?}")
+        }),
         result = gatt => result,
         _ = touch::listen(config.on_device && config.render && config.settings.opendisplay && config.settings.frontlight_double_tap) => Ok(()),
         _ = term.recv() => Ok(()),

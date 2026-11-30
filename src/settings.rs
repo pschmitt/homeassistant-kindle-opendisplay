@@ -80,7 +80,7 @@ impl Settings {
                 let latency = fs::read_to_string(directory.join("cpu-latency-us"))
                     .ok()
                     .and_then(|value| value.trim().parse().ok())
-                    .filter(|value| matches!(value, 0 | 50))
+                    .filter(|value| matches!(value, 0 | 50 | 700))
                     .unwrap_or_default();
                 Self {
                     cpu_latency_us: latency,
@@ -94,8 +94,8 @@ impl Settings {
             Err(error) => return Err(error).context("read config.toml"),
         };
         ensure!(
-            matches!(settings.cpu_latency_us, 0 | 50),
-            "cpu_latency_us must be 0 or 50"
+            matches!(settings.cpu_latency_us, 0 | 50 | 700),
+            "cpu_latency_us must be 0, 50, or 700"
         );
         ensure!(
             settings.sleep_after_seconds == 0

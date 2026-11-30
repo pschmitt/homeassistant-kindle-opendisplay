@@ -31,6 +31,8 @@ OPENDISPLAY_COMPANY = 0x2446
 # External power flags in the last byte of OpenDisplay's dynamic block.
 POWER_FLAGS = 10
 POWER_REPORTED = 0x80
+POWERED_POLL_INTERVAL = timedelta(minutes=1)
+BATTERY_POLL_INTERVAL = timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -96,7 +98,7 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
             logging.getLogger(__name__),
             config_entry=entry,
             name=DOMAIN,
-            update_interval=timedelta(seconds=60),
+            update_interval=POWERED_POLL_INTERVAL,
         )
         self.ble = CONF_BLUETOOTH_KEY_FILE in entry.data
         self.client = None
@@ -156,6 +158,7 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
         )
         if power != self.power_announcement:
             self.power_announcement = power
+            self._update_poll_interval()
             changed = True
         if announcement is not None:
             now = utcnow()
@@ -174,6 +177,19 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
             self.battery_announcement = None
             self.power_announcement = None
             self.async_update_listeners()
+
+    @callback
+    def _update_poll_interval(self, state=None):
+        if not self.ble:
+            return
+        plugged_in = self.power_announcement
+        if plugged_in is None:
+            state = state or self.data
+            if state is not None:
+                plugged_in = state.plugged_in
+        self.update_interval = (
+            BATTERY_POLL_INTERVAL if plugged_in is False else POWERED_POLL_INTERVAL
+        )
 
     async def _async_init_client(self):
         data = self.config_entry.data
@@ -195,6 +211,7 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
             state = await self.client.read()
         except KindleError as err:
             raise UpdateFailed(str(err)) from err
+        self._update_poll_interval(state)
         self.last_telemetry_poll = utcnow()
         self._async_register_wifi_mac(state.wifi_mac)
         return state

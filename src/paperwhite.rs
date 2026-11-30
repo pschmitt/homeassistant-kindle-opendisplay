@@ -95,9 +95,20 @@ fn reset_radio() -> io::Result<()> {
     result
 }
 
+const PANEL_FRAMES: &str = "/run/opendisplay-panel-frames";
+
 /// Frames between flashing full refreshes; 1 flashes every frame, 0 only the first.
 static FULL_REFRESH_EVERY: AtomicU32 = AtomicU32::new(1);
-static FRAMES: AtomicU32 = AtomicU32::new(0);
+/// Reset the refresh count when OpenDisplay acquires or yields the panel.
+///
+/// # Errors
+/// Returns an error if the count exists and cannot be removed.
+pub fn reset_panel_refresh_count() -> io::Result<()> {
+    match fs::remove_file(PANEL_FRAMES) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        result => result,
+    }
+}
 
 /// Set how often a frame uses a flashing full refresh instead of REAGL.
 pub fn set_full_refresh_every(frames: u32) {
@@ -201,7 +212,12 @@ pub fn render(frame: &[u8]) -> io::Result<()> {
     const REAGL: u32 = 8;
     const PARTIAL: u32 = 0;
     const FULL: u32 = 1;
-    let frame = FRAMES.fetch_add(1, Ordering::Relaxed);
+    let frame = fs::read_to_string(PANEL_FRAMES)
+        .ok()
+        .and_then(|count| count.trim().parse::<u32>().ok())
+        .unwrap_or_default();
+    let mut next_frame = tempfile::NamedTempFile::new_in("/run")?;
+    writeln!(next_frame, "{}", frame.saturating_add(1))?;
     let (waveform, mode) = if full_refresh(frame, FULL_REFRESH_EVERY.load(Ordering::Relaxed)) {
         (GC16, FULL)
     } else {
@@ -216,7 +232,9 @@ pub fn render(frame: &[u8]) -> io::Result<()> {
     ioctl_result(unsafe { libc::ioctl(fb.as_raw_fd(), SEND_UPDATE as _, update.as_ptr()) })?;
     // SAFETY: WAIT_UPDATE reads and writes exactly 8 bytes in the aligned,
     // writable marker buffer. Both the buffer and file remain live.
-    ioctl_result(unsafe { libc::ioctl(fb.as_raw_fd(), WAIT_UPDATE as _, completed.as_mut_ptr()) })
+    ioctl_result(unsafe { libc::ioctl(fb.as_raw_fd(), WAIT_UPDATE as _, completed.as_mut_ptr()) })?;
+    next_frame.persist(PANEL_FRAMES)?;
+    Ok(())
 }
 
 fn ioctl_result(result: libc::c_int) -> io::Result<()> {
