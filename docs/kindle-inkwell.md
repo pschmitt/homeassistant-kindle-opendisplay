@@ -6,9 +6,14 @@ controls the frontlight, Wi-Fi, and Wi-Fi SSH on port 2022. It reports the
 Kindle firmware, kernel and Alpine versions. The built-in OpenDisplay
 integration handles image uploads and chip temperature on the same radio.
 
-
-BLE telemetry polls every five minutes on battery and every minute on external
-power. The battery percentage can also update from passive BLE broadcasts.
+Open **Settings → Devices & services → Kindle Inkwell → Configure** to set active
+telemetry intervals. Enter 1–1,440 minutes. The default is 120 minutes on
+battery and five minutes on external power. Once the interval has elapsed,
+Home Assistant waits for a fresh connectable Bluetooth advertisement before
+polling. Battery percentage can also update from passive broadcasts.
+The interval controls telemetry, independently of dashboard uploads and the
+Kindle's device-side sleep settings. Timed suspend is disabled on external
+power by default.
 Read-only battery, power and diagnostic entities retain their last reading
 between wakes. Check **Last telemetry poll** and **Last battery broadcast**
 for the age of that reading. A Home Assistant restart clears these cached

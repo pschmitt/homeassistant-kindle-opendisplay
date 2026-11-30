@@ -5,15 +5,30 @@ from pathlib import Path
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import callback
 
 from .api import KindleBleClient, KindleError, read_key
-from .const import CONF_BLUETOOTH_ADDRESS, CONF_BLUETOOTH_KEY_FILE, DOMAIN
+from .const import (
+    CONF_BATTERY_POLL_MINUTES,
+    CONF_BLUETOOTH_ADDRESS,
+    CONF_BLUETOOTH_KEY_FILE,
+    CONF_POWERED_POLL_MINUTES,
+    DEFAULT_BATTERY_POLL_MINUTES,
+    DEFAULT_POWERED_POLL_MINUTES,
+    DOMAIN,
+)
 
 
 class KindleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Validate a Kindle before creating or updating an entry."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        """Open telemetry options for this Kindle."""
+        return KindleOptionsFlow()
 
     async def async_step_user(self, user_input=None):
         """Set up a Kindle over Bluetooth."""
@@ -73,4 +88,29 @@ class KindleConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 schema, user_input or defaults
             ),
             errors=errors,
+        )
+
+
+class KindleOptionsFlow(config_entries.OptionsFlowWithReload):
+    """Configure active telemetry intervals in minutes."""
+
+    async def async_step_init(self, user_input=None):
+        """Show and save the polling intervals."""
+        options = self.config_entry.options
+        if user_input is not None:
+            return self.async_create_entry(title="", data={**options, **user_input})
+
+        intervals = {CONF_POWERED_POLL_MINUTES: DEFAULT_POWERED_POLL_MINUTES}
+        if CONF_BLUETOOTH_KEY_FILE in self.config_entry.data:
+            intervals[CONF_BATTERY_POLL_MINUTES] = DEFAULT_BATTERY_POLL_MINUTES
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(key, default=options.get(key, default)): vol.All(
+                        vol.Coerce(int), vol.Range(min=1, max=1440)
+                    )
+                    for key, default in intervals.items()
+                }
+            ),
         )

@@ -29,10 +29,9 @@ async def async_setup(hass, config):
 async def async_setup_entry(hass, entry):
     """Register entities and start the network probe in the background."""
     coordinator = entry.runtime_data = KindleCoordinator(hass, entry)
-    coordinator.async_listen_for_battery(entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_create_background_task(
-        hass, coordinator.async_refresh(), "kindle_inkwell_refresh"
+        hass, coordinator.async_start(entry), "kindle_inkwell_refresh"
     )
     return True
 

@@ -5,23 +5,30 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from time import monotonic
 
 from homeassistant.components.bluetooth import (
     BluetoothScanningMode,
+    async_last_service_info,
     async_register_callback,
 )
 from homeassistant.const import CONF_HOST
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util.dt import utcnow
 
 from .api import KindleBleClient, KindleClient, KindleError, KindleState, read_key
 from .const import (
+    CONF_BATTERY_POLL_MINUTES,
     CONF_BLUETOOTH_ADDRESS,
     CONF_BLUETOOTH_KEY_FILE,
+    CONF_POWERED_POLL_MINUTES,
     CONF_SSH_CONFIG,
+    DEFAULT_BATTERY_POLL_MINUTES,
+    DEFAULT_POWERED_POLL_MINUTES,
     DOMAIN,
 )
 
@@ -30,8 +37,10 @@ OPENDISPLAY_COMPANY = 0x2446
 # External power flags in the last byte of OpenDisplay's dynamic block.
 POWER_FLAGS = 10
 POWER_REPORTED = 0x80
-POWERED_POLL_INTERVAL = timedelta(minutes=1)
-BATTERY_POLL_INTERVAL = timedelta(minutes=5)
+AWAKE_ADVERTISEMENT_SECONDS = 5
+RADIO_TIMEOUT_SECONDS = 90
+RADIO_CHECK_INTERVAL = timedelta(seconds=5)
+POLL_RETRY_INTERVAL = timedelta(minutes=1)
 
 
 @dataclass(frozen=True)
@@ -92,15 +101,28 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
 
     def __init__(self, hass, entry):
         """Set up polling without opening a connection."""
+        self.ble = CONF_BLUETOOTH_KEY_FILE in entry.data
+        self._powered_interval = timedelta(
+            minutes=entry.options.get(
+                CONF_POWERED_POLL_MINUTES, DEFAULT_POWERED_POLL_MINUTES
+            )
+        )
+        self._battery_interval = timedelta(
+            minutes=entry.options.get(
+                CONF_BATTERY_POLL_MINUTES, DEFAULT_BATTERY_POLL_MINUTES
+            )
+        )
         super().__init__(
             hass,
             logging.getLogger(__name__),
             config_entry=entry,
             name=DOMAIN,
-            update_interval=POWERED_POLL_INTERVAL,
+            update_interval=None if self.ble else self._powered_interval,
         )
-        self.ble = CONF_BLUETOOTH_KEY_FILE in entry.data
         self.client = None
+        self.radio_available = False
+        self._poll_task = None
+        self._last_poll_attempt = None
         self._wifi_connection_conflict = None
         # Keep the last advertisement while the radio is asleep.
         self.battery_announcement = None
@@ -125,18 +147,70 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
         self.screen = Screen(image, orientation, utcnow())
         self.async_update_listeners()
 
-    @callback
-    def async_listen_for_battery(self, entry):
-        """Listen for this Kindle's passive battery readings."""
-        if self.ble and self.address:
-            entry.async_on_unload(
-                async_register_callback(
-                    self.hass,
-                    self._async_battery_advertisement,
-                    {"address": self.address},
-                    BluetoothScanningMode.PASSIVE,
-                )
+    async def async_start(self, entry):
+        """Initialize controls and start advertisement-gated BLE telemetry."""
+        if not self.ble:
+            await self.async_refresh()
+            return
+        try:
+            await self._async_init_client()
+        except UpdateFailed as error:
+            self.logger.error("%s", error)
+            return
+        entry.async_on_unload(
+            async_register_callback(
+                self.hass,
+                self._async_battery_advertisement,
+                {"address": self.address},
+                BluetoothScanningMode.PASSIVE,
             )
+        )
+        entry.async_on_unload(
+            async_track_time_interval(
+                self.hass, self._async_check_radio, RADIO_CHECK_INTERVAL
+            )
+        )
+        self._async_check_radio()
+
+    @callback
+    def async_radio_awake(self, max_age=AWAKE_ADVERTISEMENT_SECONDS):
+        """Check the age of an actual connectable advertisement."""
+        info = async_last_service_info(self.hass, self.address, connectable=True)
+        return info is not None and monotonic() - info.time <= max_age
+
+    @callback
+    def _async_check_radio(self, _now=None):
+        available = self.async_radio_awake(RADIO_TIMEOUT_SECONDS)
+        if available != self.radio_available:
+            self.radio_available = available
+            self.async_update_listeners()
+        if not available or not self.async_radio_awake():
+            return
+        if self._poll_task is not None and not self._poll_task.done():
+            return
+
+        plugged_in = self.power_announcement
+        if plugged_in is None and self.data is not None:
+            plugged_in = self.data.plugged_in
+        interval = (
+            self._powered_interval if plugged_in is True else self._battery_interval
+        )
+        now = utcnow()
+        if (
+            self.last_telemetry_poll is not None
+            and now - self.last_telemetry_poll < interval
+        ):
+            return
+        if (
+            self._last_poll_attempt is not None
+            and now - self._last_poll_attempt < POLL_RETRY_INTERVAL
+        ):
+            return
+
+        self._last_poll_attempt = now
+        self._poll_task = self.config_entry.async_create_background_task(
+            self.hass, self.async_refresh(), "kindle_inkwell_poll"
+        )
 
     @callback
     def _async_battery_advertisement(self, info, _change):
@@ -150,7 +224,6 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
         )
         if power != self.power_announcement:
             self.power_announcement = power
-            self._update_poll_interval()
             changed = True
         if announcement is not None:
             now = utcnow()
@@ -163,18 +236,7 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
         if changed:
             self.async_update_listeners()
 
-    @callback
-    def _update_poll_interval(self, state=None):
-        if not self.ble:
-            return
-        plugged_in = self.power_announcement
-        if plugged_in is None:
-            state = state or self.data
-            if state is not None:
-                plugged_in = state.plugged_in
-        self.update_interval = (
-            BATTERY_POLL_INTERVAL if plugged_in is False else POWERED_POLL_INTERVAL
-        )
+        self._async_check_radio()
 
     async def _async_init_client(self):
         data = self.config_entry.data
@@ -193,10 +255,12 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
         if self.client is None:
             await self._async_init_client()
         try:
-            state = await self.client.read()
+            if self.ble:
+                state = await self.client.read(can_connect=self.async_radio_awake)
+            else:
+                state = await self.client.read()
         except KindleError as err:
             raise UpdateFailed(str(err)) from err
-        self._update_poll_interval(state)
         self.last_telemetry_poll = utcnow()
         self._async_register_wifi_mac(state.wifi_mac)
         return state

@@ -26,7 +26,11 @@ class KindleEntity(CoordinatorEntity[KindleCoordinator]):
     @property
     def available(self):
         """An entity is available after a successful poll."""
-        return super().available and self.coordinator.data is not None
+        if self.coordinator.data is None:
+            return False
+        if self.coordinator.ble:
+            return self.coordinator.radio_available
+        return super().available
 
 
 class KindleReading(KindleEntity):

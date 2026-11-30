@@ -197,14 +197,18 @@ class KindleBleClient:
         self.lock = asyncio.Lock()
         self._telemetry_flags = None
 
-    async def read(self):
+    async def read(self, *, can_connect=None):
         """Negotiate the latest supported telemetry layout once."""
         async with self.lock:
             if self._telemetry_flags is not None:
-                return await self._exchange(0, flags=self._telemetry_flags)
+                return await self._exchange(
+                    0, flags=self._telemetry_flags, can_connect=can_connect
+                )
             for flags in _TELEMETRY_FIELDS:
                 try:
-                    state = await self._exchange(0, flags=flags)
+                    state = await self._exchange(
+                        0, flags=flags, can_connect=can_connect
+                    )
                 except KindleTelemetryUnsupported:
                     continue
                 self._telemetry_flags = flags
@@ -269,13 +273,22 @@ class KindleBleClient:
         async with self.lock:
             return await self._exchange(9, command=payload)
 
-    async def receiver_update(self, operation, payload=b""):
+    async def receiver_update(self, operation, payload=b"", *, can_connect=None):
         """Exchange a dedicated receiver update request."""
         async with self.lock:
-            return await self._exchange(operation, flags=0x80, update=payload)
+            return await self._exchange(
+                operation, flags=0x80, update=payload, can_connect=can_connect
+            )
 
     async def _exchange(
-        self, opcode, *, flags=0x80, command=None, level=None, update=None
+        self,
+        opcode,
+        *,
+        flags=0x80,
+        command=None,
+        level=None,
+        update=None,
+        can_connect=None,
     ):
         from bleak.exc import BleakError
         from bleak_retry_connector import (
@@ -296,6 +309,10 @@ class KindleBleClient:
         try:
             async with asyncio.timeout(50):
                 for attempt in range(2):
+                    if can_connect is not None and not can_connect():
+                        raise KindleLinkError(
+                            "No fresh connectable Kindle advertisement"
+                        )
                     stage = "connect"
                     client = await establish_connection(
                         BleakClientWithServiceCache,

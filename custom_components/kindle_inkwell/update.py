@@ -91,10 +91,17 @@ class KindleReceiverUpdate(UpdateEntity):
     async def async_update(self):
         """Fetch availability and check the actual receiver version."""
         client = self.coordinator.client
-        if self._installing or client is None or monotonic() < self._next_poll:
+        if (
+            self._installing
+            or client is None
+            or monotonic() < self._next_poll
+            or not self.coordinator.async_radio_awake()
+        ):
             return
         try:
-            state = await client.receiver_update(_STATUS)
+            state = await client.receiver_update(
+                _STATUS, can_connect=self.coordinator.async_radio_awake
+            )
         except KindleTelemetryUnsupported:
             self._attr_available = False
             return
