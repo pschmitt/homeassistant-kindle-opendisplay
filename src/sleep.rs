@@ -19,7 +19,7 @@ use tokio::{
 pub const SESSION_LOCK: &str = "/run/opendisplay-session.lock";
 const WAKE_RECORD: &str = "/run/opendisplay-last-wake";
 const RTC: &str = "/sys/class/rtc/rtc1";
-const FRAME: &str = "frame.bin";
+const FRAME: &str = "/run/opendisplay-frame.bin";
 const RECEIVER_ARGS: [&str; 4] = ["kindle-pw4", "device.json", FRAME, "--render"];
 const WIFI_PID: &str = "/run/udhcpc.wlan0.pid";
 const SESSION_GRACE: Duration = Duration::from_secs(8);

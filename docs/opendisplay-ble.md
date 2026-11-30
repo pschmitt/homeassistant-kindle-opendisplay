@@ -86,7 +86,9 @@ the active-low wake line. Cold firmware supports legacy BLE advertising.
 Earlier unguarded UART and firmware-loader probes caused watchdog resets.
 
 Use a 1072 × 1448 frame. The receiver writes
-`/opt/opendisplay/frame.bin` and refreshes the PW4 panel through EPDC.
+`/run/opendisplay-frame.bin` in RAM and refreshes the PW4 panel through
+EPDC. The sleep supervisor uses the file's modification time to track
+frame activity.
 The OpenDisplay temperature reads the i.MX chip temperature. The
 [hardware validation notes](tested-device.md) cover upload, boot, and
 rollback tests.
