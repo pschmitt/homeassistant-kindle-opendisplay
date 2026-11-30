@@ -35,7 +35,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Kindle telemetry",
+        "title": "Sensor updates",
         "data": {
           "battery_poll_minutes": "Battery interval (minutes)",
           "powered_poll_minutes": "External power interval (minutes)"
@@ -78,7 +78,7 @@
         "name": "IP address"
       },
       "last_telemetry_poll": {
-        "name": "Last telemetry poll"
+        "name": "Last sensor poll"
       },
       "last_battery_broadcast": {
         "name": "Last battery broadcast"

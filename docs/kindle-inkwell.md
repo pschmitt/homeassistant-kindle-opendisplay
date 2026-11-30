@@ -7,15 +7,15 @@ Kindle firmware, kernel and Alpine versions. The built-in OpenDisplay
 integration handles image uploads and chip temperature on the same radio.
 
 Open **Settings → Devices & services → Kindle Inkwell → Configure** to set active
-telemetry intervals. Enter 1–1,440 minutes. The default is 120 minutes on
+sensor polling intervals. Enter 1–1,440 minutes. The default is 120 minutes on
 battery and five minutes on external power. Once the interval has elapsed,
 Home Assistant waits for a fresh connectable Bluetooth advertisement before
 polling. Battery percentage can also update from passive broadcasts.
-The interval controls telemetry, independently of dashboard uploads and the
+The interval controls sensor polling, independently of dashboard uploads and the
 Kindle's device-side sleep settings. Timed suspend is disabled on external
 power by default.
 Read-only battery, power and diagnostic entities retain their last reading
-between wakes. Check **Last telemetry poll** and **Last battery broadcast**
+between wakes. Check **Last sensor poll** and **Last battery broadcast**
 for the age of that reading. A Home Assistant restart clears these cached
 values until the Kindle checks in again.
 
@@ -52,7 +52,7 @@ turned off. Wi-Fi SSH controls the Inkwell listener on port 2022. USB SSH stays
 available. Turning Wi-Fi back on reconnects to the saved network. This uses Inkwell's association control, while the shared Bluetooth radio stays available. The Wi-Fi
 and SSH preferences persist through the normal Inkwell boot.
 
-Control requests use one-time challenges and a shared key. Telemetry is
+Control requests use one-time challenges and a shared key. Sensor data is
 authenticated and encrypted. Keep the key out of source control.
 
 ## Passive battery monitoring
@@ -85,7 +85,7 @@ ID normally includes the Kindle's device name.
 | Sensor | **SSID** | Associated network name. Attributes include device model, Kindle firmware and build, kernel, and Alpine version. |
 | Sensor | **BSSID** | Associated access point address. |
 | Sensor | **IP address** | Current Wi-Fi IPv4 address. |
-| Sensor | **Last telemetry poll** | Last successful active telemetry read. |
+| Sensor | **Last sensor poll** | Last successful active sensor poll. |
 | Sensor | **Last battery broadcast** | Last observed BTHome battery packet, sampled at most once a minute. BLE only. |
 | Sensor | **CPU temperature** | i.MX chip temperature in °C. |
 | Sensor | **Battery temperature** | Stock gauge temperature in °C. |
