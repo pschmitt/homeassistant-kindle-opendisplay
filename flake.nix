@@ -32,6 +32,7 @@
             craneLib.filterCargoSources path type
             || builtins.elem (baseNameOf path) [
               "boot-hook.sh"
+              "unsupervised-boot-hook.sh"
               "previous-boot-hook.sh"
               "legacy-boot-hook.sh"
             ];
