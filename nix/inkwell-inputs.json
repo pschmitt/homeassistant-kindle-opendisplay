@@ -178,9 +178,9 @@
       "sha256": "70aa586717f20bf57f80c06d454712095964261c02c92f8d3a120a0aecd05934"
     },
     {
-      "name": "libffi-3.8.1-r0.apk",
-      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libffi-3.8.1-r0.apk",
-      "sha256": "922012f125ab42d9612b69acdfb536fce3063958eb0737f883a5679851d15e07"
+      "name": "libffi-3.8.2-r0.apk",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libffi-3.8.2-r0.apk",
+      "sha256": "e90550be8b94480b452949c8e612a7f0aab19aea2931e50c7639db556eed3f68"
     },
     {
       "name": "libintl-1.0-r0.apk",
