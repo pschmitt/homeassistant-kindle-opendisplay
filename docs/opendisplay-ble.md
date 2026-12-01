@@ -18,8 +18,8 @@ chmod +x /tmp/kindle-opendisplay-armv7
 The binary installs itself and the boot hook. It keeps the existing BLE
 address, control key, and TOML settings. If any are missing, setup creates
 `/opt/opendisplay/device.json`, `control.key`, or `config.toml`. The prebuilt
-image provisions these files on first boot. Pass `--cpu-latency-us 0` or
-`--cpu-latency-us 50` with `--install` to change that setting during setup.
+image provisions these files on first boot. Pass `--cpu-latency-us 0`,
+`50`, or `700` with `--install` to change that setting during setup.
 Pair the resulting device using the
 [Home Assistant guide](kindle-inkwell.md).
 

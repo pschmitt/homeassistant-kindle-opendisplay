@@ -27,7 +27,7 @@ class KindleSwitch(KindleEntity, SwitchEntity):
         super().__init__(coordinator, key)
         self.key = key
         if key == "prevent_sleep":
-            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+            self._attr_entity_category = EntityCategory.CONFIG
 
     @property
     def available(self):

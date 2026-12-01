@@ -62,7 +62,7 @@ impl Default for Settings {
             opendisplay: true,
             battery_advertising: true,
             stay_awake_on_external_power: true,
-            cpu_latency_us: 0,
+            cpu_latency_us: 700,
             commands: Commands::default(),
             updates: Updates::default(),
             sleep_after_seconds: 0,
@@ -81,7 +81,7 @@ impl Settings {
                     .ok()
                     .and_then(|value| value.trim().parse().ok())
                     .filter(|value| matches!(value, 0 | 50 | 700))
-                    .unwrap_or_default();
+                    .unwrap_or(Self::default().cpu_latency_us);
                 Self {
                     cpu_latency_us: latency,
                     commands: Commands {

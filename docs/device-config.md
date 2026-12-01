@@ -16,7 +16,7 @@ opendisplay = true
 controls = true
 frontlight_double_tap = true
 battery_advertising = true
-cpu_latency_us = 0
+cpu_latency_us = 700
 stay_awake_on_external_power = true
 sleep_after_seconds = 0
 sleep_for_seconds = 300
@@ -38,7 +38,7 @@ minimum_battery_percent = 30
 | `controls` | `true` | Boolean. Serve authenticated controls and active telemetry over BLE. Command execution also requires this. |
 | `frontlight_double_tap` | `true` | Boolean. While OpenDisplay owns the panel and the Kindle is awake, double-tap the touchscreen to set the frontlight to 50% for 20 seconds. It then restores the previous level. A manual brightness change cancels the boost. |
 | `battery_advertising` | `true` | Boolean. Broadcast battery percentage and charging state in BTHome advertisements. The broadcast is visible to nearby scanners. |
-| `cpu_latency_us` | `0` | Integer, `0`, `50`, or `700` microseconds. Limits CPU idle latency while the radio runs. The experimental `700` setting permits the Paperwhite 4 low-power idle state. Check BLE reliability when trying it. |
+| `cpu_latency_us` | `700` | Integer, `0`, `50`, or `700` microseconds. Limits CPU idle latency while the radio runs. `700` permits the Paperwhite 4 low-power idle state and keeps BLE reachable: in a 24-hour battery test without timed suspend it drew about 23 mA, roughly 2.7 days per charge. `50` drew about 31 mA. `0` keeps the CPU out of deeper idle states. |
 | `stay_awake_on_external_power` | `true` | Boolean. Defer timed sleep on USB or a charger. Also inhibits automatic idle sleep in the patched Inkwell Home. |
 | `sleep_after_seconds` | `0` | Integer, `0` or 30–86,400. Zero disables OpenDisplay timed suspend. Other values set the quiet period after launch or the last completed frame. |
 | `sleep_for_seconds` | `300` | Integer, 15–86,400. Sets the RTC wake interval when OpenDisplay timed sleep is enabled. |
@@ -48,7 +48,10 @@ minimum_battery_percent = 30
 | `updates.require_external_power` | `true` | Boolean. Set to `false` to allow receiver updates on battery. |
 | `updates.minimum_battery_percent` | `30` | Integer, 1–100. When updating without external power, the battery gauge must report at least this percentage. |
 
-**Prevent sleep** in Home Assistant can defer suspend even on battery.
+**Prevent sleep** in Home Assistant switches between the two battery modes
+without editing this file. Set `sleep_after_seconds` and `sleep_for_seconds`,
+then turn the switch on to stay reachable over BLE, or off to use timed
+suspend and save power.
 Active BLE connections also defer timed suspend. The launcher keeps the
 last frame on the panel while BLE and SSH are offline.
 

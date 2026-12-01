@@ -104,9 +104,9 @@ ID normally includes the Kindle's device name.
 | Binary sensor | **Charging** | The battery is actively charging. |
 | Binary sensor | **Plugged in** | USB or charger power is present, including when charging stops at 100%. Uses the passive advertisement when the receiver sends it. |
 | Switch | **Frontlight** | Turn the light off or restore the last nonzero level. |
-| Switch | **Wi-Fi** | Disconnect or reassociate Wi-Fi over BLE. |
+| Switch | **Wi-Fi** | Disconnect or reassociate Wi-Fi over BLE. Turning it on also starts DHCP when the Kindle has no IPv4 address. |
 | Switch | **SSH (Wi-Fi)** | Toggle Inkwell's Wi-Fi SSH listener on port 2022 over BLE. |
-| Switch | **Prevent sleep** | Keep the receiver awake over BLE. The override persists across receiver restarts. |
+| Switch | **Prevent sleep** | Configuration switch that keeps the receiver awake and reachable over BLE, even on battery. Turn it off to let `sleep_after_seconds` suspend the Kindle; controls then wait until the next wake. The override persists across receiver restarts and reboots. |
 | Number | **Frontlight brightness** | Slider from 0% (off) to 100% of the driver maximum. The last setting is restored on an OpenDisplay boot. |
 | Select | **Orientation** | HA-stored portrait or landscape hint for your dashboard. Defaults to portrait and can be set while the Kindle is offline. |
 | Image | **Screen** | The last frame sent with `kindle_inkwell.upload_image`, turned upright for landscape. Kept in memory, so it is empty after an HA restart until the next upload. |

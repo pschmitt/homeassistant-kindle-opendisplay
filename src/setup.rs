@@ -118,9 +118,10 @@ pub fn install(args: impl IntoIterator<Item = OsString>) -> Result<()> {
         [flag, value] if flag == "--cpu-latency-us" => match value.to_str() {
             Some("0") => Some(0),
             Some("50") => Some(50),
-            _ => bail!("cpu_latency_us must be 0 or 50"),
+            Some("700") => Some(700),
+            _ => bail!("cpu_latency_us must be 0, 50, or 700"),
         },
-        _ => bail!("usage: kindle-opendisplay --install [--cpu-latency-us 0|50]"),
+        _ => bail!("usage: kindle-opendisplay --install [--cpu-latency-us 0|50|700]"),
     };
     let init = Path::new("/sbin/own-init");
     // SAFETY: geteuid has no arguments or memory preconditions.

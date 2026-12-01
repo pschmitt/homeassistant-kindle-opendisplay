@@ -162,6 +162,15 @@ impl<'a> Actions<'a> {
                 let enabled = opcode == 4;
                 set_wifi_connection(enabled).await?;
                 set_file(Path::new(WIFI_OFF), !enabled)?;
+                if enabled {
+                    // Reassociating keeps the old DHCP client, which does not
+                    // notice a lost address. Renew it without delaying the reply.
+                    tokio::spawn(async {
+                        if let Err(error) = update::ensure_wifi_ipv4().await {
+                            eprintln!("Wi-Fi did not get an IPv4 address: {error:#}");
+                        }
+                    });
+                }
             }
             5 | 6 => {
                 let enabled = opcode == 6;

@@ -174,6 +174,14 @@ async fn connect_wifi() -> Result<()> {
     set_wifi_connection(true)
         .await
         .context("temporarily enable Wi-Fi")?;
+    ensure_wifi_ipv4().await
+}
+
+/// Wait for Wi-Fi to associate, then start DHCP if wlan0 has no IPv4 address.
+///
+/// `wpa_cli reassociate` does not restart the DHCP client, so an address lost
+/// while Wi-Fi was off would otherwise only return at the next lease renewal.
+pub(crate) async fn ensure_wifi_ipv4() -> Result<()> {
     tokio::time::timeout(Duration::from_secs(20), async {
         while !wifi_associated().await? {
             tokio::time::sleep(Duration::from_millis(500)).await;
