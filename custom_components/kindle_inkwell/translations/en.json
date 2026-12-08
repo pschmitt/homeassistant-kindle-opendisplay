@@ -150,7 +150,9 @@
         "name": "Orientation",
         "state": {
           "portrait": "Portrait",
-          "landscape": "Landscape"
+          "landscape": "Landscape",
+          "portrait_inverted": "Portrait (upside down)",
+          "landscape_inverted": "Landscape (upside down)"
         }
       }
     },

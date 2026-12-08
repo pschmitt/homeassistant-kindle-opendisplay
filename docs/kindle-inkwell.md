@@ -108,8 +108,8 @@ ID normally includes the Kindle's device name.
 | Switch | **SSH (Wi-Fi)** | Toggle Inkwell's Wi-Fi SSH listener on port 2022 over BLE. |
 | Switch | **Prevent sleep** | Configuration switch that keeps the receiver awake and reachable over BLE, even on battery. Turn it off to let `sleep_after_seconds` suspend the Kindle; controls then wait until the next wake. The override persists across receiver restarts and reboots. |
 | Number | **Frontlight brightness** | Slider from 0% (off) to 100% of the driver maximum. The last setting is restored on an OpenDisplay boot. |
-| Select | **Orientation** | HA-stored portrait or landscape hint for your dashboard. Defaults to portrait and can be set while the Kindle is offline. |
-| Image | **Screen** | The last frame sent with `kindle_inkwell.upload_image`, turned upright for landscape. Kept in memory, so it is empty after an HA restart until the next upload. |
+| Select | **Orientation** | HA-stored layout hint for your dashboard: portrait, landscape, or either one upside down (`portrait_inverted`, `landscape_inverted`). Defaults to portrait and can be set while the Kindle is offline. |
+| Image | **Screen** | The last frame sent with `kindle_inkwell.upload_image`, turned upright for the selected orientation. Kept in memory, so it is empty after an HA restart until the next upload. |
 | Event | **Event** | New `wake` event after HA observes a recorded timed-suspend resume. Attributes give the device's wake time and suspended seconds. |
 | Button | **Reboot into Inkwell** | Restart into Inkwell over BLE. |
 | Button | **Reboot into Kindle OS** | Boot Amazon's OS once over BLE. Its next normal reboot returns to Inkwell if the boot hook is enabled. |
@@ -165,8 +165,12 @@ panel. This works from automations and scripts using the regular OpenDisplay
 action.
 
 Use the **Orientation** select in your dashboard automation to choose the
-layout. It stores a preference in Home Assistant. The renderer still sends
-an image in the display's native 1072 × 1448 pixel format.
+layout. It stores a preference in Home Assistant: `portrait`, `landscape`,
+`portrait_inverted` or `landscape_inverted`. The renderer still sends an
+image in the display's native 1072 × 1448 pixel format, rotated to match:
+`landscape` is a frame turned 90° counterclockwise (read with the Kindle
+turned clockwise), `landscape_inverted` 90° clockwise, and
+`portrait_inverted` 180°. The **Screen** preview undoes that rotation.
 
 The optional `kindle_inkwell.upload_image` action takes the same device,
 media image and upload options as `opendisplay.upload_image`. Select the

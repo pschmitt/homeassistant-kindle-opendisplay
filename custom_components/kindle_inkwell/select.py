@@ -4,7 +4,7 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 
 ORIENTATION = "orientation"
-ORIENTATIONS = ("portrait", "landscape")
+ORIENTATIONS = ("portrait", "landscape", "portrait_inverted", "landscape_inverted")
 
 
 async def async_setup_entry(hass, entry, async_add_entities):

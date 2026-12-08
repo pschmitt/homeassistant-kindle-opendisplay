@@ -16,14 +16,21 @@ async def async_setup_entry(hass, entry, async_add_entities):
         async_add_entities((KindleScreen(hass, entry.runtime_data, "screen"),))
 
 
+# Turns a frame stored in the panel's portrait format upright again.
+UPRIGHT = {
+    "landscape": Image.Transpose.ROTATE_270,
+    "landscape_inverted": Image.Transpose.ROTATE_90,
+    "portrait_inverted": Image.Transpose.ROTATE_180,
+}
+
+
 def _upright(data, orientation):
-    """Return a PNG of the frame, turning landscape frames upright."""
-    landscape = orientation == "landscape"
-    if not landscape and data.startswith(b"\x89PNG\r\n\x1a\n"):
+    """Return a PNG of the frame, turned upright for its orientation."""
+    turn = UPRIGHT.get(orientation)
+    if turn is None and data.startswith(b"\x89PNG\r\n\x1a\n"):
         return data
     with Image.open(io.BytesIO(data)) as frame:
-        # Landscape frames are stored rotated into the panel's portrait format.
-        upright = frame.transpose(Image.Transpose.ROTATE_270) if landscape else frame
+        upright = frame.transpose(turn) if turn is not None else frame
         output = io.BytesIO()
         upright.save(output, format="PNG")
     return output.getvalue()
