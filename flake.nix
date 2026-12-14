@@ -43,6 +43,13 @@
       ];
     in
     rec {
+      # pkgs.home-assistant-custom-components.kindle_inkwell
+      overlays.default = final: prev: {
+        home-assistant-custom-components = prev.home-assistant-custom-components // {
+          kindle_inkwell = final.callPackage ./nix/home-assistant-component.nix { };
+        };
+      };
+
       hydraJobs = eachSystem (system: packages.${system} // checks.${system});
 
       packages = eachSystem (
@@ -66,6 +73,9 @@
           };
         in
         rec {
+          # The Home Assistant integration (custom_components/kindle_inkwell).
+          kindle_inkwell = pkgs.callPackage ./nix/home-assistant-component.nix { };
+
           inkwell-pw4 = import ./nix/inkwell.nix {
             inherit pkgs;
             upstream = inkwell;

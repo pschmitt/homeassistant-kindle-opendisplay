@@ -50,6 +50,25 @@ for tests and performance measurements.
 | [Rust receiver validation](docs/rust-parity.md) | Protocol coverage and idle CPU use. |
 | [Roadmap](docs/roadmap.md) | Milestones for the receiver, Nix builds, and images. |
 
+## Nix
+
+The flake packages the integration for NixOS. Add it to
+`services.home-assistant.customComponents`:
+
+```nix
+{
+  inputs.kindle-opendisplay.url = "github:pschmitt/homeassistant-kindle-opendisplay";
+
+  # in a NixOS module
+  services.home-assistant.customComponents = [
+    inputs.kindle-opendisplay.packages.${pkgs.stdenv.hostPlatform.system}.kindle_inkwell
+  ];
+}
+```
+
+Or apply `inputs.kindle-opendisplay.overlays.default` and use
+`pkgs.home-assistant-custom-components.kindle_inkwell`.
+
 ## License
 
 This project is licensed under [GPL-3.0-only](LICENSE).
