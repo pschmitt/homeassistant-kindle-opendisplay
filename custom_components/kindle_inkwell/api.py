@@ -174,6 +174,37 @@ class KindleClient:
             raise KindleError("Kindle did not respond") from err
 
 
+class KindleSshHostClient(KindleClient):
+    """Run the restricted commands through an SSH Host device (ssh_host).
+
+    Nothing is imported from ssh_host, so the integration works without it.
+    """
+
+    def __init__(self, hass, entry_id: str) -> None:
+        """Resolve the SSH Host entry on every command."""
+        object.__setattr__(self, "ssh_config", "")
+        object.__setattr__(self, "host", "")
+        object.__setattr__(self, "_hass", hass)
+        object.__setattr__(self, "_entry_id", entry_id)
+
+    async def _command(self, command: str) -> str:
+        from homeassistant.config_entries import ConfigEntryState
+        from homeassistant.exceptions import HomeAssistantError
+
+        entry = self._hass.config_entries.async_get_entry(self._entry_id)
+        if entry is None or entry.domain != "ssh_host":
+            raise KindleError("The selected SSH host no longer exists")
+        if entry.state is not ConfigEntryState.LOADED:
+            raise KindleError(f"SSH host {entry.title} is not loaded")
+        try:
+            result = await entry.runtime_data.async_run(command, timeout=12)
+        except HomeAssistantError as err:
+            raise KindleError(f"SSH host {entry.title}: {err}") from err
+        if result.exit_status != 0:
+            raise KindleError(f"Kindle did not accept {command}")
+        return result.stdout.strip()
+
+
 _CHALLENGE = "884cc761-ea3a-4b7b-a8bd-114c4e5342ae"
 _REQUEST = "884cc762-ea3a-4b7b-a8bd-114c4e5342ae"
 _RESPONSE = "884cc763-ea3a-4b7b-a8bd-114c4e5342ae"

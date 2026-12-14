@@ -2,6 +2,8 @@
 
 DOMAIN = "kindle_inkwell"
 CONF_SSH_CONFIG = "ssh_config"
+# Config entry id of an SSH Host (ssh_host integration) for the SSH transport.
+CONF_SSH_HOST_ENTRY = "ssh_host_entry"
 CONF_BLUETOOTH_ADDRESS = "bluetooth_address"
 CONF_BLUETOOTH_KEY_FILE = "bluetooth_key_file"
 

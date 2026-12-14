@@ -20,13 +20,21 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util.dt import utcnow
 
-from .api import KindleBleClient, KindleClient, KindleError, KindleState, read_key
+from .api import (
+    KindleBleClient,
+    KindleClient,
+    KindleError,
+    KindleSshHostClient,
+    KindleState,
+    read_key,
+)
 from .const import (
     CONF_BATTERY_POLL_MINUTES,
     CONF_BLUETOOTH_ADDRESS,
     CONF_BLUETOOTH_KEY_FILE,
     CONF_POWERED_POLL_MINUTES,
     CONF_SSH_CONFIG,
+    CONF_SSH_HOST_ENTRY,
     DEFAULT_BATTERY_POLL_MINUTES,
     DEFAULT_POWERED_POLL_MINUTES,
     DOMAIN,
@@ -131,7 +139,7 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
         self.last_telemetry_poll = None
         # The last frame sent through kindle_inkwell.upload_image.
         self.screen = None
-        self.address = address = entry.data[CONF_BLUETOOTH_ADDRESS]
+        self.address = address = entry.data.get(CONF_BLUETOOTH_ADDRESS) or ""
         self.device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.unique_id or entry.entry_id)},
             connections={(CONNECTION_BLUETOOTH, address)} if address else set(),
@@ -139,6 +147,7 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
             manufacturer="Amazon",
             model=entry.data["model"],
             sw_version=entry.data["firmware"],
+            **_ssh_host_via_device(hass, entry.data.get(CONF_SSH_HOST_ENTRY)),
         )
 
     @callback
@@ -248,6 +257,8 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
             except (OSError, ValueError) as err:
                 raise UpdateFailed("Could not read the Kindle BLE key file") from err
             self.client = KindleBleClient(self.hass, data[CONF_BLUETOOTH_ADDRESS], key)
+        elif data.get(CONF_SSH_HOST_ENTRY):
+            self.client = KindleSshHostClient(self.hass, data[CONF_SSH_HOST_ENTRY])
         else:
             self.client = KindleClient(data[CONF_SSH_CONFIG], data[CONF_HOST])
 
@@ -299,3 +310,21 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
         registry.async_update_device(
             device.id, new_connections=device.connections | {connection}
         )
+
+
+def _ssh_host_via_device(hass, entry_id):
+    """Return DeviceInfo keys linking to the SSH Host device the Kindle is reached through."""
+    if not entry_id:
+        return {}
+    registry = dr.async_get(hass)
+    identifier = ("ssh_host", entry_id)
+    if hasattr(registry, "async_get_device_by_identifier"):  # HA 2026.12+
+        device = registry.async_get_device_by_identifier(identifier, entry_id)
+    else:
+        device = registry.async_get_device(identifiers={identifier})
+    if device is None:
+        return {}
+    # HA 2026.12 links by device id; older versions take the identifier.
+    if "via_device_id" in DeviceInfo.__annotations__:
+        return {"via_device_id": device.id}
+    return {"via_device": identifier}

@@ -2,6 +2,13 @@
   "config": {
     "step": {
       "user": {
+        "title": "Connect to a Kindle",
+        "menu_options": {
+          "bluetooth": "Bluetooth (recommended)",
+          "ssh": "SSH"
+        }
+      },
+      "bluetooth": {
         "title": "Connect to a Kindle over Bluetooth",
         "data": {
           "bluetooth_address": "OpenDisplay Bluetooth address",
@@ -11,7 +18,34 @@
           "bluetooth_key_file": "Absolute path inside Home Assistant Core to the shared key file."
         }
       },
+      "ssh": {
+        "title": "Connect to a Kindle over SSH",
+        "description": "Pick the Kindle as an SSH Host device (SSH Host integration). The Kindle's restricted SSH command answers status, battery, info, on and off. Over SSH only the frontlight and the main sensors are available; Bluetooth adds the Wi-Fi and SSH switches, uploads and receiver updates.",
+        "data": {
+          "ssh_host_entry": "SSH Host device"
+        },
+        "sections": {
+          "ssh_manual": {
+            "name": "Manual SSH settings",
+            "description": "Only used when no SSH Host device is selected.",
+            "data": {
+              "host": "Host (as named in the SSH config)",
+              "ssh_config": "OpenSSH config file"
+            },
+            "data_description": {
+              "ssh_config": "Absolute path inside Home Assistant Core to an ssh_config with the Kindle's host, port, key and pinned host key."
+            }
+          }
+        }
+      },
       "reconfigure": {
+        "title": "Connect to the Kindle",
+        "menu_options": {
+          "reconfigure_bluetooth": "Bluetooth (recommended)",
+          "reconfigure_ssh": "SSH"
+        }
+      },
+      "reconfigure_bluetooth": {
         "title": "Connect to a Kindle over Bluetooth",
         "data": {
           "bluetooth_address": "OpenDisplay Bluetooth address",
@@ -20,16 +54,38 @@
         "data_description": {
           "bluetooth_key_file": "Absolute path inside Home Assistant Core to the shared key file."
         }
+      },
+      "reconfigure_ssh": {
+        "title": "Connect to a Kindle over SSH",
+        "description": "Pick the Kindle as an SSH Host device (SSH Host integration). The Kindle's restricted SSH command answers status, battery, info, on and off. Over SSH only the frontlight and the main sensors are available; Bluetooth adds the Wi-Fi and SSH switches, uploads and receiver updates.",
+        "data": {
+          "ssh_host_entry": "SSH Host device"
+        },
+        "sections": {
+          "ssh_manual": {
+            "name": "Manual SSH settings",
+            "description": "Only used when no SSH Host device is selected.",
+            "data": {
+              "host": "Host (as named in the SSH config)",
+              "ssh_config": "OpenSSH config file"
+            },
+            "data_description": {
+              "ssh_config": "Absolute path inside Home Assistant Core to an ssh_config with the Kindle's host, port, key and pinned host key."
+            }
+          }
+        }
       }
     },
     "error": {
       "invalid_address": "Enter the Kindle's Bluetooth address in XX:XX:XX:XX:XX:XX form.",
       "invalid_key": "Could not read a 32-byte hexadecimal key from that file.",
-      "cannot_connect": "Could not authenticate to the Kindle over Bluetooth."
+      "cannot_connect": "Could not authenticate to the Kindle over Bluetooth.",
+      "ssh_required": "Select an SSH Host device, or enter a host and an SSH config file.",
+      "cannot_connect_ssh": "Could not read the Kindle over SSH."
     },
     "abort": {
       "already_configured": "This Kindle is already configured.",
-      "reconfigure_successful": "The Kindle now uses Bluetooth."
+      "reconfigure_successful": "The Kindle connection was updated."
     }
   },
   "options": {

@@ -37,10 +37,19 @@ securely to a private mode-0600 file readable by Home Assistant Core.
 
 ## Configure
 
-Add **Kindle Inkwell** under **Settings → Devices & services**, or choose
-**Reconfigure** on an existing SSH-based entry to keep its entities. Enter
-the Kindle's Bluetooth address and the absolute path to the key file inside
-Core. Use an adapter or an active Bluetooth proxy in range of the Kindle.
+Add **Kindle Inkwell** under **Settings → Devices & services** and choose
+**Bluetooth**, the default. Enter the Kindle's Bluetooth address and the
+absolute path to the key file inside Core. Use an adapter or an active
+Bluetooth proxy in range of the Kindle. **Reconfigure** switches an existing
+entry between transports and keeps its entities.
+
+Choose **SSH** instead to reach the Kindle's restricted SSH command over
+Wi-Fi. Pick the Kindle as an
+[SSH Host](https://github.com/pschmitt/homeassistant-ssh-host) device, or open
+**Manual SSH settings** and enter a host and an OpenSSH config file with the
+Kindle's port, key and pinned host key. Over SSH only the frontlight and the
+main sensors are available; the Wi-Fi and SSH switches, uploads and receiver
+updates need Bluetooth.
 
 After the first successful poll, the integration registers the Kindle's
 `wlan0` MAC address as a network connection on its Home Assistant device.
