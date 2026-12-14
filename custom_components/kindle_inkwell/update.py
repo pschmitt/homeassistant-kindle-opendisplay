@@ -16,6 +16,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import KindleError, KindleLinkError, KindleTelemetryUnsupported
+from .coordinator import _device_identifiers
 
 SCAN_INTERVAL = timedelta(minutes=1)
 _POLL_SECONDS = 900
@@ -140,7 +141,7 @@ class KindleReceiverUpdate(UpdateEntity):
         coordinator = self.coordinator
         entry = coordinator.config_entry
         registry = dr.async_get(self.hass)
-        identifiers = coordinator.device_info["identifiers"]
+        identifiers = _device_identifiers(coordinator.device_info)
         firmware = (
             coordinator.data.firmware if coordinator.data else None
         ) or entry.data.get("firmware")
@@ -170,7 +171,13 @@ class KindleReceiverUpdate(UpdateEntity):
                 )
             else:
                 device = registry.async_get_device(connections={connection})
-            if device is None or native_entry.entry_id not in device.config_entries:
+            if device is None:
+                continue
+            # HA 2026.12 gives a device one config entry; older versions a set.
+            if hasattr(device, "config_entry_id"):
+                if device.config_entry_id != native_entry.entry_id:
+                    continue
+            elif native_entry.entry_id not in device.config_entries:
                 continue
             if kindle is not None and device.id == kindle.id:
                 continue

@@ -104,6 +104,13 @@ def client_for_device(hass, device_id):
     return coordinator.client if coordinator else None
 
 
+def _device_identifiers(info: DeviceInfo) -> set[tuple[str, str]]:
+    """Return a DeviceInfo's identifiers (a dataclass since HA 2026.12)."""
+    if hasattr(info, "identifiers"):
+        return info.identifiers or set()
+    return info.get("identifiers", set())
+
+
 class KindleCoordinator(DataUpdateCoordinator[KindleState]):
     """The Kindle's connection and last complete state."""
 
@@ -288,7 +295,7 @@ class KindleCoordinator(DataUpdateCoordinator[KindleState]):
             return
         connection = (dr.CONNECTION_NETWORK_MAC, address)
         registry = dr.async_get(self.hass)
-        identifiers = self.device_info["identifiers"]
+        identifiers = _device_identifiers(self.device_info)
         if hasattr(registry, "async_get_device_by_identifier"):
             entry_id = self.config_entry.entry_id
             device = registry.async_get_device_by_identifier(
