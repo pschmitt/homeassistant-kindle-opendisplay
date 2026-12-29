@@ -456,7 +456,7 @@ fn monotonic_seconds() -> Option<f64> {
     };
     // SAFETY: value is an initialized, writable timespec.
     let status = unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut value) };
-    (status == 0).then(|| value.tv_sec as f64 + (value.tv_nsec as f64 / 1e9))
+    (status == 0).then_some(value.tv_sec as f64 + (value.tv_nsec as f64 / 1e9))
 }
 
 struct ProcessGroup(i32);
