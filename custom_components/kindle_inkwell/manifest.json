@@ -1,6 +1,9 @@
 {
   "domain": "kindle_inkwell",
   "name": "Kindle Inkwell",
+  "after_dependencies": [
+    "ssh_host"
+  ],
   "codeowners": [
     "@pschmitt"
   ],
